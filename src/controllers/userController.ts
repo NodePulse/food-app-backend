@@ -1,8 +1,13 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
 import { createUser, getUserByEmail } from "../services/userService";
+import {
+  createSession,
+  getSessionByToken,
+  deleteSessionById,
+} from "../services/sessionService";
 import { sendSuccess, sendError } from "../common/utils/responseHandler";
-import { addToBlacklist, isBlacklisted } from "../common/auth/tokenBlacklist";
+// session-based auth: token blacklist is no longer used
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -68,11 +73,16 @@ export const login = async (req: Request, res: Response) => {
 
     const { passwordHash, salt: _, ...userWithoutPassword } = user as any;
 
+    // create server-side session (opaque token)
+    const ttlDays = parseInt(process.env.SESSION_TTL_DAYS || "7", 10);
+    const ttlSeconds = ttlDays * 24 * 60 * 60;
+    const { token } = await createSession((user as any).$id, ttlSeconds);
+
     return sendSuccess(
       res,
       {
         user: userWithoutPassword,
-        token: Buffer.from(email).toString("base64"),
+        token,
       },
       "Login successful",
       200,
@@ -94,11 +104,12 @@ export const logout = async (req: Request, res: Response) => {
       return sendError(res, "No token provided", 400, "Validation Error");
     }
 
-    if (isBlacklisted(token)) {
+    const session = await getSessionByToken(token);
+    if (!session) {
       return sendSuccess(res, null, "Already logged out", 200);
     }
 
-    addToBlacklist(token);
+    await deleteSessionById(session.$id as string);
     return sendSuccess(res, null, "Logged out successfully", 200);
   } catch (err) {
     return sendError(res, err as Error);

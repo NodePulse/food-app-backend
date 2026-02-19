@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import { getUserByEmail } from "../../services/userService";
-import { isBlacklisted } from "../auth/tokenBlacklist";
+import { getUserById } from "../../services/userService";
+import { getSessionByToken } from "../../services/sessionService";
 
 interface AuthenticatedRequest extends Request {
   user?: any;
@@ -18,17 +18,23 @@ export const authMiddleware = async (
       return;
     }
 
-    if (isBlacklisted(token)) {
-      res.status(401).json({ error: "Token is blacklisted" });
+    const session = await getSessionByToken(token);
+    if (!session) {
+      res.status(401).json({ error: "Invalid or expired session" });
       return;
     }
 
-    // Decode the token (base64 encoded email)
-    const email = Buffer.from(token, "base64").toString("utf-8");
+    const now = new Date();
+    if (new Date(session.expiresAt) < now) {
+      // session expired
+      res.status(401).json({ error: "Session expired" });
+      return;
+    }
 
-    const user = await getUserByEmail(email);
+    const userId = session.userId;
+    const user = await getUserById(userId);
     if (!user) {
-      res.status(401).json({ error: "Invalid token" });
+      res.status(401).json({ error: "User not found" });
       return;
     }
 

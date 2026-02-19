@@ -18,3 +18,15 @@ export const getUserByEmail = async (email: string) => {
   );
   return result.documents.length > 0 ? result.documents[0] : null;
 };
+
+export const getUserById = async (id: string) => {
+  try {
+    return await databases.getDocument(
+      config.databaseId,
+      config.collections.users,
+      id,
+    );
+  } catch (err) {
+    return null;
+  }
+};

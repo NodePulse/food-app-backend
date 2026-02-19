@@ -19,6 +19,7 @@ export interface AppwriteConfig {
     users: string;
     foods: string;
     orders: string;
+    sessions: string;
   };
 }
 
@@ -31,6 +32,7 @@ export const config: AppwriteConfig = {
     users: process.env.APPWRITE_COLLECTION_USERS || "users",
     foods: process.env.APPWRITE_COLLECTION_FOODS || "food",
     orders: process.env.APPWRITE_COLLECTION_ORDERS || "orders",
+    sessions: process.env.APPWRITE_COLLECTION_SESSIONS || "sessions",
   },
 };
 
